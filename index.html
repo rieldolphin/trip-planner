@@ -333,8 +333,9 @@ body[data-view=plan] #paneWish,body[data-view=wish] #panePlan{display:none}
    <label>참고 링크 (선택)<input id="itUrl" type="url" maxlength="500" placeholder="블로그, 인스타 등 https://..."></label>
   </div>
   <label>메모 (선택)<textarea id="itMemo" rows="2" maxlength="500" placeholder="예약번호, 영업시간, 먹을 메뉴 등"></textarea></label>
-  <label>위치 (선택)
-   <div class="locrow"><input id="itLoc" placeholder="Google 지도 링크 또는 34.6687, 135.5013"><button type="button" id="findBtn">장소 검색</button><button type="button" id="pickBtn">지도에서 찍기</button></div>
+  <label>Google 지도 링크 (선택)<input id="itGmap" type="url" maxlength="600" placeholder="Google 지도 앱에서 공유 → 링크 복사 후 붙여 넣기"></label>
+  <label>이 앱 지도에 표시할 위치 (선택)
+   <div class="locrow"><input id="itLoc" placeholder="장소 검색·지도에서 찍기, 또는 34.6687, 135.5013"><button type="button" id="findBtn">장소 검색</button><button type="button" id="pickBtn">지도에서 찍기</button></div>
   </label>
   <ul class="results hide" id="results"></ul>
   <div class="status" id="itStatus" role="status"></div>
@@ -396,6 +397,6 @@ body[data-view=plan] #paneWish,body[data-view=wish] #panePlan{display:none}
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

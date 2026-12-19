@@ -111,7 +111,11 @@ function km(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 const kmTxt = d => d < 1 ? Math.round(d * 1000 / 10) * 10 + 'm' : (d < 10 ? d.toFixed(1) : Math.round(d)) + 'km';
-const gUrl = i => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(hasLL(i) ? i.lat + ',' + i.lng : i.name + ' ' + (S.trip?.dest || ''));
+// Google 지도 링크: 붙여 넣은 공유 링크가 있으면 그대로, 없으면 "장소 이름 + 좌표 근처" 검색으로 열어 이름이 보이게 함
+const GMAP_RE = /^https:\/\/((www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps)/i;
+const gUrl = i => (i.gmap && GMAP_RE.test(i.gmap)) ? i.gmap
+  : hasLL(i) ? `https://www.google.com/maps/search/${encodeURIComponent(i.name)}/@${i.lat},${i.lng},17z`
+  : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(i.name + ' ' + (S.trip?.dest || ''));
 const kUrl = i => hasLL(i) ? `https://map.kakao.com/link/map/${encodeURIComponent(i.name)},${i.lat},${i.lng}` : 'https://map.kakao.com/link/search/' + encodeURIComponent(i.name);
 let lastGeo = 0;
 async function searchPlaces(q, near) {
@@ -441,7 +445,7 @@ function openForm(mode, id, pre) {
   $('#rowDay').classList.toggle('hide', mode === 'wish'); $('#rowWish').classList.toggle('hide', mode !== 'wish');
   $('#itDay').value = String(src && Number.isFinite(src.day) ? src.day : Math.max(0, S.day));
   if (src) {
-    $('#itName').value = src.name || ''; $('#itMemo').value = src.memo || ''; $('#itLoc').value = hasLL(src) ? src.lat + ', ' + src.lng : '';
+    $('#itName').value = src.name || ''; $('#itMemo').value = src.memo || ''; $('#itLoc').value = hasLL(src) ? src.lat + ', ' + src.lng : ''; $('#itGmap').value = src.gmap || '';
     if (mode === 'item') $('#itTime').value = src.time || '';
     else { $('#itCat').value = src.cat || '맛집'; $('#itUrl').value = src.url || ''; }
   } else if (mode === 'wish') $('#itCat').value = S.wcat !== '전체' ? S.wcat : '맛집';
@@ -457,6 +461,13 @@ function closeItem() { closeModal('#itemModal'); if (S.pick) setPick(false); S.e
 $('#addBtn').addEventListener('click', () => openForm('item'));
 $('#itClose').addEventListener('click', closeItem);
 $('#pickBtn').addEventListener('click', () => setPick(true));
+$('#itGmap').addEventListener('change', () => {
+  const g = $('#itGmap').value.trim(), ll = parseLoc(g), st = $('#itStatus');
+  if (!g) return;
+  if (!GMAP_RE.test(g)) { st.textContent = 'Google 지도 링크가 아닌 것 같아요. 앱에서 "공유 → 링크 복사"로 받은 주소를 넣어 주세요.'; return; }
+  if (ll && !$('#itLoc').value.trim()) { $('#itLoc').value = ll.lat + ', ' + ll.lng; st.textContent = '링크에서 지도 위치도 찾았어요.'; }
+  else if (!ll && !$('#itLoc').value.trim()) st.textContent = '링크를 저장할게요. 이 앱 지도에 핀을 표시하려면 아래 "장소 검색"이나 "지도에서 찍기"로 위치도 넣어 주세요.';
+});
 $('#findBtn').addEventListener('click', async () => {
   const q = $('#itName').value.trim(), st = $('#itStatus'), box = $('#results');
   if (!q) { st.textContent = '장소 이름을 먼저 적어 주세요.'; $('#itName').focus(); return; }
@@ -481,20 +492,23 @@ $('#findBtn').addEventListener('click', async () => {
 $('#itemForm').addEventListener('submit', async e => {
   e.preventDefault(); if (!S.trip) return;
   const st = $('#itStatus'), name = $('#itName').value.trim(); if (!name) return;
-  const raw = $('#itLoc').value.trim(), ll = parseLoc(raw);
-  if (raw && !ll) { st.textContent = '위치를 읽지 못했어요. Google 지도 링크(주소에 @숫자가 있는 링크)나 "위도, 경도"로 넣어 주세요.'; return; }
+  let raw = $('#itLoc').value.trim(), gmap = $('#itGmap').value.trim();
+  if (GMAP_RE.test(raw)) { if (!gmap) gmap = raw; raw = ''; }          // 위치 칸에 구글 링크를 넣은 경우
+  if (gmap && !GMAP_RE.test(gmap)) { st.textContent = 'Google 지도 링크는 Google 지도 앱의 "공유 → 링크 복사"로 받은 주소를 넣어 주세요.'; return; }
+  const ll = parseLoc(raw) || parseLoc(gmap);
+  if (raw && !parseLoc(raw)) { st.textContent = '위치를 읽지 못했어요. "장소 검색"이나 "지도에서 찍기"를 써 보세요.'; return; }
   if (S.mode === 'wish') {
     const url = $('#itUrl').value.trim();
     if (url && !/^https?:\/\//i.test(url)) { st.textContent = '참고 링크는 https:// 로 시작하는 주소로 넣어 주세요.'; return; }
-    const wb = { name, cat: $('#itCat').value, memo: $('#itMemo').value.trim(), url, lat: ll ? ll.lat : null, lng: ll ? ll.lng : null };
+    const wb = { name, cat: $('#itCat').value, memo: $('#itMemo').value.trim(), url, gmap, lat: ll ? ll.lat : null, lng: ll ? ll.lng : null };
     const wid = S.editId || uuid(), wd = S.editId ? { ...(dataOf(S.editId) || {}), ...wb } : { ...wb, by: myName || '', dev: devId, createdAt: Date.now() };
     const wasEditW = !!S.editId; closeModal('#itemModal'); S.editId = null;
     await putEntry('wish', wid, wd);
-    toast(wasEditW ? '수정했어요.' : `위시에 담았어요: ${name}`);
+    toast(wasEditW ? '수정했어요.' : ll ? `위시에 담았어요: ${name}` : `위시에 담았어요: ${name} (지도 위치가 없어 ★ 핀은 안 보여요)`);
     return;
   }
   const day = +$('#itDay').value || 0;
-  const base = { day, time: $('#itTime').value, name, memo: $('#itMemo').value.trim(), lat: ll ? ll.lat : null, lng: ll ? ll.lng : null };
+  const base = { day, time: $('#itTime').value, name, memo: $('#itMemo').value.trim(), gmap, lat: ll ? ll.lat : null, lng: ll ? ll.lng : null };
   const nextOrder = () => Math.max(0, ...items().filter(i => i.day === day).map(i => i.order || 0)) + 1;
   let id, data;
   if (S.editId) { id = S.editId; const old = dataOf(id) || {}; data = { ...old, ...base }; if (old.day !== day) data.order = nextOrder(); }
