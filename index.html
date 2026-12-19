@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>함께 떠나요 · 여행 플래너</title>
+<meta name="description" content="일행과 링크 하나로 함께 짜는 여행 일정표와 지도">
+<meta property="og:title" content="함께 떠나요 · 여행 플래너">
+<meta property="og:description" content="링크를 열면 우리 여행 일정과 지도를 함께 보고 수정할 수 있어요.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M14 2c-5 0-9 4-9 9 0 7 9 15 9 15s9-8 9-15c0-5-4-9-9-9z' fill='%23ff6b4a'/%3E%3Ccircle cx='14' cy='11' r='3.5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e9,#0f1a1c);--card:light-dark(#fffdf9,#172629);--ink:light-dark(#1b2629,#e9efee);--mute:light-dark(#66706f,#9aa8a6);--line:light-dark(#e3dccf,#2a3b3e);--sea:light-dark(#0f4c5c,#0b3a46);--sea2:light-dark(#dcebe8,#1d3539);--coral:#ff6b4a;--coralink:light-dark(#c8432a,#ff8b70)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3{font-family:"Do Hyeon","Noto Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;background:var(--sea2);color:var(--ink);font-weight:500}
+button.pri{background:var(--coral);color:#fff}
+button:disabled{opacity:.6;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+input,select,textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;width:100%}
+a{color:var(--coralink)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.hide{display:none!important}
+.muted{color:var(--mute);font-size:14px}
+label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.status{font-size:14px;color:var(--coralink);min-height:1.2em}
+@media(max-width:480px){.row{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 상단 */
+.top{background:var(--sea);color:#fff}
+.top .wrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-block:10px}
+.logo{font-family:"Do Hyeon",sans-serif;font-size:24px;display:flex;align-items:center;gap:8px;margin-inline-end:auto;color:#fff;text-decoration:none}
+.top button{background:rgba(255,255,255,.14);color:#fff}
+.top button.pri{background:var(--coral)}
+.note{background:#ffe9b8;color:#4a3500;font-size:14px;padding:8px 16px;text-align:center}
+
+/* 히어로 */
+.hero{background:var(--sea);color:#fff;padding:28px 0 34px;position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end;position:relative}
+.hero h1{font-size:clamp(34px,6vw,52px)}
+.hero .meta{opacity:.85;margin-top:8px;font-size:17px}
+.dday{font-family:"Do Hyeon",sans-serif;font-size:clamp(32px,6vw,48px);color:var(--coral);text-align:end;line-height:1}
+.dday small{display:block;font-family:"Noto Sans KR";font-size:13px;color:#fff;opacity:.75;margin-top:6px}
+.members{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap;align-items:center}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;color:#fff;border:2px solid var(--sea)}
+.hero .edit{margin-top:14px;background:rgba(255,255,255,.14);color:#fff;min-height:40px}
+.hero svg.deco{position:absolute;inset:auto -40px -30px auto;width:420px;opacity:.13}
+
+/* 홈 */
+.home{padding:40px 0 60px}
+.home .hero{border-radius:0}
+.tripcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:16px}
+.tripcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;text-decoration:none;color:var(--ink);display:grid;gap:4px}
+.tripcard b{font-size:18px}
+.tripcard:hover{border-color:var(--coral)}
+
+/* 일정 + 지도 */
+.plan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding-block:24px}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+.days button{flex:none;background:var(--card);border:1px solid var(--line);font-size:15px}
+.days button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.daytitle{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.daytitle h2{font-size:28px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.it{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start}
+.it.editing{outline:2px solid var(--coral)}
+.num{width:30px;height:30px;border-radius:50%;background:var(--coral);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;border:0;padding:0;min-height:0;cursor:pointer}
+.num.nocoord{background:var(--mute);cursor:default}
+.it .t{font-size:13px;color:var(--mute)}
+.it .n{font-weight:700;font-size:17px}
+.it .m{font-size:15px;white-space:pre-wrap;margin-top:2px}
+.it .links{font-size:13px;display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;color:var(--mute)}
+.acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:end;max-width:96px}
+.acts button{min-height:44px;min-width:44px;padding:0;background:transparent;border:1px solid var(--line);font-size:15px}
+.acts button.warn{background:var(--coral);color:#fff;min-width:92px}
+.daysep{margin-top:6px;font-weight:700;color:var(--mute);font-size:14px}
+.blank{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute)}
+form.add{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:16px;display:grid;gap:10px}
+form.add h3{font-size:22px}
+.locrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+@media(max-width:480px){.locrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.locrow input{grid-column:1/-1}}
+.results{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.results button{width:100%;text-align:start;border-radius:0;background:var(--card);border-bottom:1px solid var(--line);padding:8px 12px;display:grid;gap:2px;min-height:48px}
+.results button small{color:var(--mute);font-weight:400;font-size:13px}
+.mapbox{position:sticky;top:12px;align-self:start}
+.mapcard{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+#map{width:100%;height:min(62vh,540px);background:var(--sea2)}
+#map.picking{cursor:crosshair}
+.maplinks{display:flex;gap:8px;flex-wrap:wrap;padding:12px}
+.maplinks a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:var(--sea);color:#fff;text-decoration:none;font-weight:500;font-size:15px}
+.maplinks a.k{background:#fee500;color:#191919}
+.pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:grid;place-items:center}
+.pin span{transform:rotate(45deg);color:#fff;font:700 13px "Noto Sans KR",sans-serif}
+.pickhint{position:absolute;z-index:500;top:10px;left:50%;transform:translateX(-50%);background:var(--coral);color:#fff;padding:6px 14px;border-radius:20px;font-size:14px;white-space:nowrap}
+@media(max-width:900px){.plan{grid-template-columns:minmax(0,1fr)}.mapbox{position:static;order:-1}#map{height:340px}}
+
+/* 체크리스트 + 경비 */
+.extras{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding-bottom:48px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.panel h2{font-size:28px;margin-bottom:4px}
+.big{font-family:"Do Hyeon",sans-serif;font-size:40px;line-height:1.1}
+.bar{height:10px;border-radius:5px;background:var(--sea2);overflow:hidden;margin:8px 0 14px}
+.bar i{display:block;height:100%;background:var(--coral)}
+.ck{list-style:none;margin:0 0 12px;padding:0}
+.ck li{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);min-height:48px}
+.ck input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--coral)}
+.ck li.done span{text-decoration:line-through;color:var(--mute)}
+.ck span{flex:1}
+.ck .x{background:transparent;min-width:44px;padding:0;color:var(--mute)}
+.inl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.cats{display:grid;gap:6px;margin:10px 0 14px}
+.cat{display:grid;grid-template-columns:4.5em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}
+.cat .b{height:12px;border-radius:6px;background:var(--sea2);overflow:hidden}.cat .b i{display:block;height:100%;background:var(--sea)}
+.costf{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px}
+@media(max-width:900px){.extras{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.costf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
+/* 창 */
+.modal{position:fixed;inset:0;background:rgba(10,20,22,.55);display:grid;place-items:center;padding:16px;z-index:1000}
+.modal form,.modal .box{background:var(--card);border-radius:18px;padding:20px;width:min(520px,100%);display:grid;gap:12px;max-height:92vh;overflow:auto}
+.modal h2{font-size:30px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:24px;z-index:2000;font-size:15px}
+</style>
+</head>
+<body>
+
+<header class="top">
+ <div class="wrap">
+  <a class="logo" href="./"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 2c-5 0-9 4-9 9 0 7 9 15 9 15s9-8 9-15c0-5-4-9-9-9z" fill="#ff6b4a"/><circle cx="14" cy="11" r="3.5" fill="#fff"/></svg>함께 떠나요</a>
+  <button id="shareBtn" type="button" class="hide">공유하기</button>
+  <button id="newTrip" class="pri" type="button">새 여행</button>
+ </div>
+</header>
+<div id="note" class="note hide"></div>
+
+<!-- 홈 -->
+<div id="homeView" class="hide">
+ <section class="hero">
+  <svg class="deco" viewBox="0 0 400 200" aria-hidden="true"><path d="M10 170 C 80 60, 160 190, 230 90 S 350 40, 390 20" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="10 10"/><circle cx="10" cy="170" r="10" fill="#fff"/><circle cx="230" cy="90" r="10" fill="#fff"/><circle cx="390" cy="20" r="10" fill="#fff"/></svg>
+  <div class="wrap"><div><h1>여행 계획, 링크 하나로 같이 짜요</h1><p class="meta">여행을 만들고 링크를 일행에게 보내세요. 가입 없이 누구나 일정과 지도를 보고 함께 고칠 수 있어요.</p><button class="pri" type="button" id="homeNew" style="margin-top:16px">새 여행 만들기</button></div></div>
+ </section>
+ <section class="wrap home">
+  <h2 style="font-size:28px">이 기기에서 연 여행</h2>
+  <div class="tripcards" id="myTrips"></div>
+  <form class="inl" id="openForm" style="margin-top:24px;max-width:620px" autocomplete="off">
+   <input id="openLink" placeholder="일행에게 받은 여행 링크를 붙여 넣어도 돼요" aria-label="여행 링크">
+   <button type="submit">열기</button>
+  </form>
+ </section>
+</div>
+
+<!-- 여행 -->
+<div id="tripView" class="hide">
+ <section class="hero">
+  <svg class="deco" viewBox="0 0 400 200" aria-hidden="true"><path d="M10 170 C 80 60, 160 190, 230 90 S 350 40, 390 20" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="10 10"/><circle cx="10" cy="170" r="10" fill="#fff"/><circle cx="230" cy="90" r="10" fill="#fff"/><circle cx="390" cy="20" r="10" fill="#fff"/></svg>
+  <div class="wrap" id="heroIn"><div><h1>불러오는 중…</h1></div></div>
+ </section>
+
+ <main class="wrap plan">
+  <div>
+   <div class="days" id="days" role="toolbar" aria-label="날짜 선택"></div>
+   <div class="daytitle"><h2 id="dayTitle"></h2><span class="muted" id="dayCount"></span></div>
+   <ol class="list" id="items"></ol>
+   <form class="add" id="itemForm" autocomplete="off">
+    <h3 id="formTitle">장소·일정 추가</h3>
+    <div class="row">
+     <label>날짜<select id="itDay"></select></label>
+     <label>시간 (선택)<input id="itTime" type="time"></label>
+    </div>
+    <label>장소 또는 할 일<input id="itName" required maxlength="80" placeholder="예: 오사카성, 호텔 체크인"></label>
+    <label>메모 (선택)<textarea id="itMemo" rows="2" maxlength="500" placeholder="예약번호, 영업시간, 먹을 메뉴 등"></textarea></label>
+    <label>위치 (선택)
+     <div class="locrow"><input id="itLoc" placeholder="Google 지도 링크 또는 34.6687, 135.5013"><button type="button" id="findBtn">장소 검색</button><button type="button" id="pickBtn">지도에서 찍기</button></div>
+    </label>
+    <ul class="results hide" id="results"></ul>
+    <div class="status" id="itStatus" role="status"></div>
+    <div class="btns"><button class="pri" type="submit" id="itSubmit">일정 추가</button><button type="button" id="itCancel" class="hide">수정 취소</button></div>
+   </form>
+  </div>
+  <div class="mapbox">
+   <div class="mapcard">
+    <div style="position:relative"><div id="map"></div><div id="pickHint" class="pickhint hide">지도에서 위치를 눌러 주세요</div></div>
+    <div class="maplinks" id="mapLinks"></div>
+   </div>
+  </div>
+ </main>
+
+ <section class="wrap extras">
+  <div class="panel">
+   <h2>준비물 체크리스트</h2>
+   <div class="muted" id="ckSum"></div>
+   <div class="bar"><i id="ckBar" style="width:0"></i></div>
+   <ul class="ck" id="ckList"></ul>
+   <form class="inl" id="ckForm" autocomplete="off"><input id="ckText" maxlength="80" placeholder="예: 여권, 돼지코 어댑터, 환전" aria-label="준비물"><button class="pri" type="submit">추가</button></form>
+  </div>
+  <div class="panel">
+   <h2>여행 경비</h2>
+   <div class="big" id="coTotal">0</div>
+   <div class="muted" id="coPer"></div>
+   <div class="cats" id="coCats"></div>
+   <ul class="ck" id="coList"></ul>
+   <form class="costf" id="coForm" autocomplete="off">
+    <input id="coLabel" maxlength="60" placeholder="항목 (예: 숙소 3박)" aria-label="경비 항목" required>
+    <input id="coAmt" type="number" min="0" step="any" inputmode="decimal" placeholder="금액" aria-label="금액" required>
+    <select id="coCat" aria-label="분류"><option>교통</option><option>숙소</option><option>식비</option><option>관광</option><option>쇼핑</option><option>기타</option></select>
+    <button class="pri" type="submit">추가</button>
+   </form>
+  </div>
+ </section>
+</div>
+
+<!-- 여행 만들기/수정 -->
+<div class="modal hide" id="tripModal">
+ <form id="tripForm" autocomplete="off">
+  <h2 id="tripFormTitle">새 여행 만들기</h2>
+  <label>여행 이름<input id="trTitle" required maxlength="60" placeholder="예: 2월 오사카 먹방 여행"></label>
+  <label>여행지<input id="trDest" required maxlength="60" placeholder="예: 일본 오사카"></label>
+  <div class="row"><label>출발일<input id="trStart" type="date" required></label><label>도착일<input id="trEnd" type="date" required></label></div>
+  <div class="row"><label>인원<input id="trPeople" type="number" min="1" max="50" value="2"></label>
+   <label>경비 통화<select id="trCur"><option value="KRW">원 (KRW)</option><option value="JPY">엔 (JPY)</option><option value="USD">달러 (USD)</option><option value="EUR">유로 (EUR)</option><option value="CNY">위안 (CNY)</option><option value="THB">바트 (THB)</option><option value="VND">동 (VND)</option><option value="TWD">대만달러 (TWD)</option></select></label></div>
+  <div class="status" id="trStatus"></div>
+  <div class="btns"><button class="pri" type="submit" id="trSave">저장</button><button type="button" id="trCancel">닫기</button><button type="button" id="trDelete" class="hide" style="margin-inline-start:auto;background:transparent;color:var(--coralink)">여행 삭제</button></div>
+ </form>
+</div>
+
+<!-- 이름 -->
+<div class="modal hide" id="nameModal">
+ <form id="nameForm" autocomplete="off">
+  <h2>일행에게 보일 이름</h2>
+  <p class="muted" style="margin:0">내가 추가한 일정에 이름이 표시돼요. 이 기기에만 저장됩니다.</p>
+  <input id="nmName" maxlength="20" placeholder="예: 민지" aria-label="이름">
+  <div class="btns"><button class="pri" type="submit">확인</button><button type="button" id="nmSkip">건너뛰기</button></div>
+ </form>
+</div>
+
+<!-- 공유 -->
+<div class="modal hide" id="shareModal">
+ <div class="box">
+  <h2>일행과 공유하기</h2>
+  <p style="margin:0">이 링크를 받은 사람은 <b>가입 없이</b> 일정을 보고 수정할 수 있어요. 일행에게만 보내 주세요.</p>
+  <input id="shareUrl" readonly aria-label="여행 링크">
+  <div class="btns">
+   <button class="pri" type="button" id="copyLink">링크 복사</button>
+   <button type="button" id="nativeShare" class="hide">다른 앱으로 보내기</button>
+   <button type="button" id="copyText">카톡용 일정 복사</button>
+   <button type="button" id="shareClose">닫기</button>
+  </div>
+  <p class="muted" style="margin:0">"카톡용 일정 복사"는 날짜별 일정과 지도 링크를 글로 정리해 복사해요. 단톡방 공지에 붙이기 좋아요.</p>
+ </div>
+</div>
+
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+</body>
+</html>
