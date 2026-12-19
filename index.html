@@ -123,6 +123,33 @@ label{font-size:13px;color:var(--mute);display:grid;gap:4px}
 .pin span{transform:rotate(45deg);color:#123247;font:700 13px "Noto Sans KR",sans-serif}
 .pickhint{position:absolute;z-index:500;top:10px;left:50%;transform:translateX(-50%);background:var(--sky);color:var(--skyink);font-weight:700;padding:6px 14px;border-radius:20px;font-size:14px;white-space:nowrap}
 
+/* 보기 전환 */
+.seg{display:inline-flex;background:var(--skysoft);border-radius:14px;padding:4px;gap:4px;margin-bottom:14px}
+.seg button{background:transparent;min-height:40px;border-radius:10px;padding:0 18px}
+.seg button[aria-selected=true]{background:var(--card);box-shadow:var(--shadow);color:var(--skydeep);font-weight:700}
+.seg span{font-size:13px;color:var(--mute)}
+body[data-view=plan] #paneWish,body[data-view=wish] #panePlan{display:none}
+
+/* 위시리스트 */
+.wl{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.wcard{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:14px 16px;display:grid;gap:6px}
+.wcard .wtop{display:flex;gap:8px;align-items:start}
+.wcard .wtop .open{flex:1;text-align:start;background:transparent;padding:0;min-height:0;font-weight:400;display:grid;gap:2px}
+.wcard .n{font-weight:700;font-size:17px}
+.wcard .m{font-size:15px;color:var(--mute);white-space:pre-wrap}
+.tag{display:inline-block;background:var(--skysoft);color:var(--skydeep);border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.tag.done{background:#e6f5ea;color:#2f7a45}
+.wcard .links{font-size:13px;display:flex;gap:14px;flex-wrap:wrap;color:var(--mute)}
+.votes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.votes button{min-height:40px;border-radius:20px;padding:0 14px;background:var(--card);border:1px solid var(--line);font-size:15px}
+.votes button[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:var(--skyink);font-weight:700}
+.votes button.meh[aria-pressed=true]{background:var(--line);border-color:var(--line);color:var(--ink)}
+.votes .toplan{margin-inline-start:auto;background:var(--skysoft);border:0;color:var(--skydeep);font-weight:700}
+.voters{font-size:13px;color:var(--mute)}
+.maptog{min-height:44px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:15px}
+.maptog[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:var(--skyink);font-weight:700}
+.star{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--sky);display:grid;place-items:center;color:#4fa3cc;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+
 /* 체크리스트 + 경비 */
 .extras{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;padding-bottom:48px;align-items:start}
 .panel{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:20px}
@@ -148,15 +175,16 @@ label{font-size:13px;color:var(--mute);display:grid;gap:4px}
 @media(max-width:900px){
  :root{--navh:64px}
  body.intrip{padding-bottom:calc(var(--navh) + env(safe-area-inset-bottom))}
- .bnav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:950;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+ .seg{display:none}
+ .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:950;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
  .bnav button{background:transparent;border-radius:0;min-height:var(--navh);display:grid;justify-items:center;align-content:center;gap:2px;font-size:12px;color:var(--mute);font-weight:500;padding:0}
  .bnav button svg{width:24px;height:24px}
  .bnav button[aria-current=true]{color:var(--skydeep)}
  .bnav button[aria-current=true] svg{color:var(--sky)}
  .plan,.extras{grid-template-columns:minmax(0,1fr);gap:0;padding-block:16px}
  .mapbox{position:static}
- body[data-tab=plan] #paneMap,body[data-tab=plan] .extras{display:none}
- body[data-tab=map] #panePlan,body[data-tab=map] .extras,body[data-tab=map] #tripView .hero{display:none}
+ body[data-tab=plan] #paneMap,body[data-tab=plan] .extras,body[data-tab=wish] #paneMap,body[data-tab=wish] .extras,body[data-tab=wish] #tripView .hero{display:none}
+ body[data-tab=map] #paneLeft,body[data-tab=map] .extras,body[data-tab=map] #tripView .hero{display:none}
  body[data-tab=map] .plan{padding:0;max-width:none}
  body[data-tab=map] .mapcard{border-radius:0;box-shadow:none}
  body[data-tab=map] #map{height:calc(100dvh - 64px - var(--navh) - 64px - env(safe-area-inset-bottom))}
@@ -203,7 +231,7 @@ label{font-size:13px;color:var(--mute);display:grid;gap:4px}
 .toast{position:fixed;left:50%;bottom:calc(24px + var(--navh));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:24px;z-index:2000;font-size:15px;max-width:calc(100% - 32px);text-align:center}
 </style>
 </head>
-<body data-tab="plan">
+<body data-tab="plan" data-view="plan">
 
 <header class="top">
  <div class="wrap">
@@ -235,16 +263,26 @@ label{font-size:13px;color:var(--mute);display:grid;gap:4px}
  <section class="hero" id="hero"><div class="wrap" id="heroIn"><div><h1>불러오는 중…</h1></div></div></section>
 
  <main class="wrap plan">
+  <div id="paneLeft">
+  <div class="seg" role="tablist" aria-label="보기 전환"><button type="button" role="tab" data-view="plan" aria-selected="true">일정</button><button type="button" role="tab" data-view="wish" aria-selected="false">위시리스트 <span id="wishCount"></span></button></div>
   <div id="panePlan">
    <div class="days" id="days" role="toolbar" aria-label="날짜 선택"></div>
    <div class="daytitle"><h2 id="dayTitle"></h2><span class="muted" id="dayCount"></span></div>
    <ol class="tl" id="items"></ol>
    <button class="addbtn" type="button" id="addBtn">+ 장소·일정 추가</button>
   </div>
+  <div id="paneWish">
+   <div class="daytitle"><h2>가고 싶은 곳</h2><span class="muted" id="wishSum"></span></div>
+   <p class="muted" style="margin:0 0 10px">일정에 넣기 전에 후보를 모아 두고 일행 의견을 들어 보세요.</p>
+   <div class="days" id="wishCats" role="toolbar" aria-label="분류"></div>
+   <ul class="wl" id="wishes"></ul>
+   <button class="addbtn" type="button" id="addWish">+ 가고 싶은 곳 담기</button>
+  </div>
+  </div>
   <div class="mapbox" id="paneMap">
    <div class="mapcard">
     <div style="position:relative"><div id="map"></div><div id="pickHint" class="pickhint hide">지도에서 위치를 눌러 주세요</div></div>
-    <div class="maplinks" id="mapLinks"></div>
+    <div class="maplinks"><button type="button" id="wishToggle" class="maptog" aria-pressed="true">★ 위시 보기</button><span id="mapLinks" style="display:contents"></span></div>
    </div>
   </div>
  </main>
@@ -274,6 +312,7 @@ label{font-size:13px;color:var(--mute);display:grid;gap:4px}
 
  <nav class="bnav" aria-label="여행 화면">
   <button type="button" data-tab="plan" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><path d="M6 8v8M11 6h9M11 18h9M11 12h6"/></svg>일정</button>
+  <button type="button" data-tab="wish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z"/></svg>위시</button>
   <button type="button" data-tab="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>지도</button>
   <button type="button" data-tab="checks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 9l2 2 4-4M8 16h8"/></svg>준비물</button>
   <button type="button" data-tab="costs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></svg>경비</button>
@@ -284,11 +323,15 @@ label{font-size:13px;color:var(--mute);display:grid;gap:4px}
 <div class="modal hide" id="itemModal">
  <form id="itemForm" autocomplete="off">
   <div class="sheethead"><h2 id="formTitle">장소·일정 추가</h2><button type="button" class="xbtn" id="itClose" aria-label="닫기">✕</button></div>
-  <div class="row">
+  <div class="row" id="rowDay">
    <label>날짜<select id="itDay"></select></label>
    <label>시간 (선택)<input id="itTime" type="time"></label>
   </div>
   <label>장소 또는 할 일<input id="itName" required maxlength="80" placeholder="예: 오사카성, 호텔 체크인"></label>
+  <div class="row hide" id="rowWish">
+   <label>분류<select id="itCat"><option>맛집</option><option>카페</option><option>관광</option><option>쇼핑</option><option>숙소</option><option>기타</option></select></label>
+   <label>참고 링크 (선택)<input id="itUrl" type="url" maxlength="500" placeholder="블로그, 인스타 등 https://..."></label>
+  </div>
   <label>메모 (선택)<textarea id="itMemo" rows="2" maxlength="500" placeholder="예약번호, 영업시간, 먹을 메뉴 등"></textarea></label>
   <label>위치 (선택)
    <div class="locrow"><input id="itLoc" placeholder="Google 지도 링크 또는 34.6687, 135.5013"><button type="button" id="findBtn">장소 검색</button><button type="button" id="pickBtn">지도에서 찍기</button></div>
@@ -297,7 +340,7 @@ label{font-size:13px;color:var(--mute);display:grid;gap:4px}
   <div class="status" id="itStatus" role="status"></div>
   <div class="btns"><button class="pri" type="submit" id="itSubmit" style="flex:1">일정 추가</button></div>
   <div class="editacts hide" id="editActs">
-   <button type="button" data-mv="up">↑ 앞으로</button><button type="button" data-mv="down">↓ 뒤로</button>
+   <span id="mvBtns" style="display:contents"><button type="button" data-mv="up">↑ 앞으로</button><button type="button" data-mv="down">↓ 뒤로</button></span>
    <button type="button" class="del" id="itDelete">삭제</button>
   </div>
  </form>
@@ -353,6 +396,6 @@ label{font-size:13px;color:var(--mute);display:grid;gap:4px}
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

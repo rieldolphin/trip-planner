@@ -18,6 +18,8 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
 };
+const devId = (() => { let d = store.get('devId', ''); if (!d) { d = uuid(); store.set('devId', d); } return d; })();
+const WCATS = ['전체', '맛집', '카페', '관광', '쇼핑', '숙소', '기타'];
 const mobile = () => matchMedia('(max-width:900px)').matches;
 
 /* ================= 데이터 계층 ================= */
@@ -64,13 +66,15 @@ function localApi() {
 const api = DEMO ? localApi() : supaApi();
 
 /* ================= 상태 ================= */
-const S = { tripId: null, trip: null, entries: [], day: 0, editId: null, pick: false, tab: 'plan' };
+const S = { tripId: null, trip: null, entries: [], day: 0, editId: null, pick: false, tab: 'plan', view: 'plan', wcat: '전체', showWish: store.get('showWish', true), mode: 'item', fromWish: null };
 let myName = store.get('myName', '');
 let unsub = null, pollTimer = null;
 
 const items = () => S.entries.filter(e => e.kind === 'item').map(e => ({ id: e.id, ...e.data }));
 const checks = () => S.entries.filter(e => e.kind === 'check').map(e => ({ id: e.id, ...e.data }));
 const costs = () => S.entries.filter(e => e.kind === 'cost').map(e => ({ id: e.id, ...e.data }));
+const wishes = () => S.entries.filter(e => e.kind === 'wish').map(e => ({ id: e.id, ...e.data }));
+const votes = () => S.entries.filter(e => e.kind === 'vote').map(e => ({ id: e.id, ...e.data }));
 const sorted = () => items().sort((a, b) => (a.day - b.day) || ((a.order ?? 0) - (b.order ?? 0)));
 const visible = () => S.day === -1 ? sorted() : sorted().filter(i => i.day === S.day);
 
@@ -210,8 +214,15 @@ function stopSync() { unsub?.(); unsub = null; clearInterval(pollTimer); pollTim
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.tripId) refresh(); });
 
 /* 휴대폰 하단 탭 */
+function setView(v) {
+  S.view = v; document.body.dataset.view = v;
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
+  if (S.trip && !mobile()) renderMap(true);
+}
+$('.seg').addEventListener('click', e => { const b = e.target.closest('button[data-view]'); if (b) setView(b.dataset.view); });
 function setTab(tab) {
   S.tab = tab; document.body.dataset.tab = tab;
+  if (tab === 'plan' || tab === 'wish') setView(tab);
   document.querySelectorAll('.bnav button').forEach(b => b.setAttribute('aria-current', String(b.dataset.tab === tab)));
   if (tab === 'map' && map) setTimeout(() => { map.invalidateSize(); renderMap(true); }, 30);
   if (mobile()) scrollTo(0, 0);
@@ -281,6 +292,56 @@ function renderItems() {
   $('#items').innerHTML = out;
 }
 
+/* ----- 위시리스트 ----- */
+function wishStats(w) {
+  const vs = votes().filter(v => v.wish === w.id);
+  return { want: vs.filter(v => v.v === 'want'), meh: vs.filter(v => v.v === 'meh'), mine: vs.find(v => v.dev === devId) };
+}
+const inPlanOf = w => w.itemId ? items().find(i => i.id === w.itemId) : null;
+function renderWish() {
+  const all = wishes();
+  $('#wishCount').textContent = all.length ? all.length : '';
+  $('#wishSum').textContent = all.length ? all.length + '곳' : '';
+  const cats = WCATS.filter(c => c === '전체' || all.some(w => w.cat === c));
+  if (!cats.includes(S.wcat)) S.wcat = '전체';
+  $('#wishCats').innerHTML = cats.length > 2 ? cats.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${S.wcat === c}">${esc(c)}<small>${c === '전체' ? all.length : all.filter(w => w.cat === c).length}곳</small></button>`).join('') : '';
+  const list = all.filter(w => S.wcat === '전체' || w.cat === S.wcat).map(w => ({ w, st: wishStats(w) }))
+    .sort((a, b) => (b.st.want.length - a.st.want.length) || (a.st.meh.length - b.st.meh.length) || ((b.w.createdAt || 0) - (a.w.createdAt || 0)));
+  if (!list.length) { $('#wishes').innerHTML = '<li class="blank">아직 담긴 곳이 없어요.<br>블로그나 SNS에서 본 곳, 친구가 추천한 곳을 모아 보세요.</li>'; return; }
+  const names = a => a.map(v => v.by || '익명').join(', ');
+  $('#wishes').innerHTML = list.map(({ w, st }) => {
+    const it = inPlanOf(w), url = /^https?:\/\//i.test(w.url || '') ? w.url : '';
+    return `<li class="wcard" data-id="${esc(w.id)}">
+     <div class="wtop"><button type="button" class="open" data-a="wedit" aria-label="${esc(w.name)} 수정"><span><span class="tag">${esc(w.cat || '기타')}</span>${it ? ` <span class="tag done">일정에 있음 · Day ${it.day + 1}</span>` : ''}</span><span class="n">${esc(w.name)}</span>${w.memo ? `<span class="m">${esc(w.memo)}</span>` : ''}${w.by ? `<span class="by" style="font-size:12px;color:var(--mute)">${esc(w.by)} 담음</span>` : ''}</button></div>
+     <div class="links">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">참고 링크</a>` : ''}<a href="${esc(gUrl(w))}" target="_blank" rel="noopener">Google 지도</a><a href="${esc(kUrl(w))}" target="_blank" rel="noopener">카카오맵</a>${hasLL(w) ? '' : '<span>위치 없음</span>'}</div>
+     <div class="votes"><button type="button" data-a="want" aria-pressed="${st.mine?.v === 'want'}">가고 싶어요 ${st.want.length}</button><button type="button" class="meh" data-a="meh" aria-pressed="${st.mine?.v === 'meh'}">글쎄요 ${st.meh.length}</button>${it ? '' : '<button type="button" class="toplan" data-a="toplan">일정에 넣기</button>'}</div>
+     ${st.want.length || st.meh.length ? `<div class="voters">${st.want.length ? '가고 싶어요: ' + esc(names(st.want)) : ''}${st.want.length && st.meh.length ? ' · ' : ''}${st.meh.length ? '글쎄요: ' + esc(names(st.meh)) : ''}</div>` : ''}
+    </li>`;
+  }).join('');
+}
+let pendingVote = null;
+async function vote(wid, v) {
+  if (!myName && !store.get('voteNameAsked', false)) {
+    store.set('voteNameAsked', true); pendingVote = [wid, v];
+    openModal('#nameModal'); $('#nmName').focus(); return;
+  }
+  const mine = votes().find(x => x.wish === wid && x.dev === devId);
+  if (mine && mine.v === v) { await delEntry(mine.id); return; }
+  await putEntry('vote', mine ? mine.id : uuid(), { wish: wid, v, by: myName || '', dev: devId, at: Date.now() });
+}
+function runPendingVote() { if (pendingVote) { const [w, v] = pendingVote; pendingVote = null; vote(w, v); } }
+$('#wishes').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const id = b.closest('[data-id]').dataset.id, w = wishes().find(x => x.id === id); if (!w) return;
+  const a = b.dataset.a;
+  if (a === 'wedit') openForm('wish', id);
+  else if (a === 'want' || a === 'meh') vote(id, a);
+  else if (a === 'toplan') openForm('item', null, { ...w, day: Math.max(0, S.day), fromWish: id });
+});
+$('#wishCats').addEventListener('click', e => { const b = e.target.closest('button[data-c]'); if (b) { S.wcat = b.dataset.c; renderWish(); } });
+$('#addWish').addEventListener('click', () => openForm('wish'));
+$('#wishToggle').addEventListener('click', () => { S.showWish = !S.showWish; store.set('showWish', S.showWish); renderMap(false); });
+
 /* ----- 지도 ----- */
 let map = null, layer = null, markers = {};
 function initMap() {
@@ -318,8 +379,21 @@ function renderMap(fit) {
         .addTo(layer);
     });
   }
+  $('#wishToggle').setAttribute('aria-pressed', String(S.showWish));
+  const wpts = [];
+  if (S.showWish) {
+    wishes().filter(hasLL).filter(w => !inPlanOf(w)).forEach(w => {
+      const st = wishStats(w); wpts.push(w);
+      L.marker([w.lat, w.lng], { zIndexOffset: -100, icon: L.divIcon({ className: '', html: '<div class="star">★</div>', iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -12] }) })
+        .bindPopup(`<b>${esc(w.name)}</b> <small>${esc(w.cat || '')}</small><br>가고 싶어요 ${st.want.length} · 글쎄요 ${st.meh.length}<br><a href="${esc(gUrl(w))}" target="_blank" rel="noopener">Google 지도</a>`)
+        .addTo(layer);
+    });
+  }
+  const fitPts = vis.concat(S.view === 'wish' || !vis.length ? wpts : []);
   if (fit !== false) {
-    if (vis.length > 1) map.fitBounds(L.latLngBounds(vis.map(i => [i.lat, i.lng])), { padding: [40, 40], maxZoom: 16 });
+    if (S.view === 'wish' && wpts.length) map.fitBounds(L.latLngBounds(fitPts.map(i => [i.lat, i.lng])), { padding: [40, 40], maxZoom: 16 });
+    else if (!vis.length && wpts.length) map.fitBounds(L.latLngBounds(wpts.map(i => [i.lat, i.lng])), { padding: [40, 40], maxZoom: 16 });
+    else if (vis.length > 1) map.fitBounds(L.latLngBounds(vis.map(i => [i.lat, i.lng])), { padding: [40, 40], maxZoom: 16 });
     else if (vis.length === 1) map.setView([vis[0].lat, vis[0].lng], 15);
     else if (S.trip?.center) map.setView([S.trip.center.lat, S.trip.center.lng], 12);
   }
@@ -352,31 +426,35 @@ function renderCosts() {
 let lastFitKey = '';
 function renderAll(first) {
   if (!S.trip) return;
-  renderHero(); renderDays(); renderItems(); renderChecks(); renderCosts();
-  const key = S.day + '|' + visible().filter(hasLL).map(i => i.id + i.lat + i.lng).join();
+  renderHero(); renderDays(); renderItems(); renderWish(); renderChecks(); renderCosts();
+  const key = S.day + '|' + S.view + '|' + visible().filter(hasLL).map(i => i.id + i.lat + i.lng).join() + '|' + wishes().filter(hasLL).length;
   renderMap(first || key !== lastFitKey); lastFitKey = key;
 }
 
 /* ================= 장소·일정 입력 창 ================= */
 let delArm = false;
-function openItem(id) {
-  S.editId = id || null; delArm = false;
+function openForm(mode, id, pre) {
+  S.mode = mode; S.editId = id || null; S.fromWish = (!id && pre?.fromWish) || null; delArm = false;
   $('#itemForm').reset(); $('#results').classList.add('hide'); $('#itStatus').textContent = '';
   renderDays();
-  const it = id ? items().find(i => i.id === id) : null;
-  if (it) {
-    $('#itDay').value = String(it.day); $('#itTime').value = it.time || ''; $('#itName').value = it.name; $('#itMemo').value = it.memo || ''; $('#itLoc').value = hasLL(it) ? it.lat + ', ' + it.lng : '';
-  } else $('#itDay').value = String(Math.max(0, S.day));
-  $('#formTitle').textContent = it ? '일정 수정' : '장소·일정 추가';
-  $('#itSubmit').textContent = it ? '수정 저장' : '일정 추가';
-  $('#editActs').classList.toggle('hide', !it);
+  const src = id ? (mode === 'wish' ? wishes() : items()).find(x => x.id === id) : pre;
+  $('#rowDay').classList.toggle('hide', mode === 'wish'); $('#rowWish').classList.toggle('hide', mode !== 'wish');
+  $('#itDay').value = String(src && Number.isFinite(src.day) ? src.day : Math.max(0, S.day));
+  if (src) {
+    $('#itName').value = src.name || ''; $('#itMemo').value = src.memo || ''; $('#itLoc').value = hasLL(src) ? src.lat + ', ' + src.lng : '';
+    if (mode === 'item') $('#itTime').value = src.time || '';
+    else { $('#itCat').value = src.cat || '맛집'; $('#itUrl').value = src.url || ''; }
+  } else if (mode === 'wish') $('#itCat').value = S.wcat !== '전체' ? S.wcat : '맛집';
+  $('#formTitle').textContent = mode === 'wish' ? (id ? '위시 수정' : '가고 싶은 곳 담기') : (id ? '일정 수정' : S.fromWish ? '일정에 넣기' : '장소·일정 추가');
+  $('#itSubmit').textContent = id ? '수정 저장' : mode === 'wish' ? '위시에 담기' : '일정 추가';
+  $('#editActs').classList.toggle('hide', !id); $('#mvBtns').classList.toggle('hide', mode === 'wish');
   $('#itDelete').textContent = '삭제'; $('#itDelete').classList.remove('warn');
   renderItems();
   openModal('#itemModal');
-  if (!mobile() || !it) $('#itName').focus();
+  if (!mobile() || !src) $('#itName').focus();
 }
 function closeItem() { closeModal('#itemModal'); if (S.pick) setPick(false); S.editId = null; renderItems(); }
-$('#addBtn').addEventListener('click', () => openItem(null));
+$('#addBtn').addEventListener('click', () => openForm('item'));
 $('#itClose').addEventListener('click', closeItem);
 $('#pickBtn').addEventListener('click', () => setPick(true));
 $('#findBtn').addEventListener('click', async () => {
@@ -405,6 +483,16 @@ $('#itemForm').addEventListener('submit', async e => {
   const st = $('#itStatus'), name = $('#itName').value.trim(); if (!name) return;
   const raw = $('#itLoc').value.trim(), ll = parseLoc(raw);
   if (raw && !ll) { st.textContent = '위치를 읽지 못했어요. Google 지도 링크(주소에 @숫자가 있는 링크)나 "위도, 경도"로 넣어 주세요.'; return; }
+  if (S.mode === 'wish') {
+    const url = $('#itUrl').value.trim();
+    if (url && !/^https?:\/\//i.test(url)) { st.textContent = '참고 링크는 https:// 로 시작하는 주소로 넣어 주세요.'; return; }
+    const wb = { name, cat: $('#itCat').value, memo: $('#itMemo').value.trim(), url, lat: ll ? ll.lat : null, lng: ll ? ll.lng : null };
+    const wid = S.editId || uuid(), wd = S.editId ? { ...(dataOf(S.editId) || {}), ...wb } : { ...wb, by: myName || '', dev: devId, createdAt: Date.now() };
+    const wasEditW = !!S.editId; closeModal('#itemModal'); S.editId = null;
+    await putEntry('wish', wid, wd);
+    toast(wasEditW ? '수정했어요.' : `위시에 담았어요: ${name}`);
+    return;
+  }
   const day = +$('#itDay').value || 0;
   const base = { day, time: $('#itTime').value, name, memo: $('#itMemo').value.trim(), lat: ll ? ll.lat : null, lng: ll ? ll.lng : null };
   const nextOrder = () => Math.max(0, ...items().filter(i => i.day === day).map(i => i.order || 0)) + 1;
@@ -412,9 +500,10 @@ $('#itemForm').addEventListener('submit', async e => {
   if (S.editId) { id = S.editId; const old = dataOf(id) || {}; data = { ...old, ...base }; if (old.day !== day) data.order = nextOrder(); }
   else { id = uuid(); data = { ...base, order: nextOrder(), by: myName || '', createdAt: Date.now() }; }
   if (S.day !== -1) S.day = day;
-  const wasEdit = !!S.editId;
-  closeModal('#itemModal'); S.editId = null;
+  const wasEdit = !!S.editId, fromWish = S.fromWish;
+  closeModal('#itemModal'); S.editId = null; S.fromWish = null;
   await putEntry('item', id, data);
+  if (fromWish && dataOf(fromWish)) { await putEntry('wish', fromWish, { ...dataOf(fromWish), itemId: id }); toast(`Day ${day + 1} 일정에 넣었어요: ${name}`); return; }
   toast(wasEdit ? '수정했어요.' : ll ? `추가했어요: ${name}` : `추가했어요: ${name} (위치가 없어 지도에는 안 보여요)`);
 });
 async function move(dir) {
@@ -429,12 +518,14 @@ $('#editActs').addEventListener('click', e => { const b = e.target.closest('butt
 $('#itDelete').addEventListener('click', async () => {
   const b = $('#itDelete');
   if (!delArm) { delArm = true; b.textContent = '정말 삭제할까요?'; b.classList.add('warn'); return; }
-  const id = S.editId; closeModal('#itemModal'); S.editId = null; await delEntry(id); toast('삭제했어요.');
+  const id = S.editId; closeModal('#itemModal'); S.editId = null;
+  if (S.mode === 'wish') for (const v of votes().filter(x => x.wish === id)) await delEntry(v.id);
+  await delEntry(id); toast('삭제했어요.');
 });
 $('#items').addEventListener('click', e => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
   const id = b.closest('[data-id]').dataset.id, it = items().find(i => i.id === id); if (!it) return;
-  if (b.dataset.a === 'edit') { openItem(id); return; }
+  if (b.dataset.a === 'edit') { openForm('item', id); return; }
   if (b.dataset.a === 'focus' && hasLL(it) && map) {
     if (mobile()) setTab('map'); else $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' });
     setTimeout(() => { map.setView([it.lat, it.lng], 16); markers[id]?.openPopup(); }, 60);
@@ -510,8 +601,8 @@ $('#trDelete').addEventListener('click', async () => {
 });
 
 /* ================= 이름 ================= */
-$('#nameForm').addEventListener('submit', e => { e.preventDefault(); myName = $('#nmName').value.trim(); store.set('myName', myName); closeModal('#nameModal'); });
-$('#nmSkip').addEventListener('click', () => closeModal('#nameModal'));
+$('#nameForm').addEventListener('submit', e => { e.preventDefault(); myName = $('#nmName').value.trim(); store.set('myName', myName); closeModal('#nameModal'); runPendingVote(); });
+$('#nmSkip').addEventListener('click', () => { closeModal('#nameModal'); runPendingVote(); });
 
 /* ================= 공유 ================= */
 function itineraryText() {
@@ -526,6 +617,8 @@ function itineraryText() {
     });
     out.push('');
   }
+  const cand = wishes().filter(w => !inPlanOf(w)).map(w => ({ w, n: wishStats(w).want.length })).sort((a, b) => b.n - a.n);
+  if (cand.length) { out.push('★ 가고 싶은 곳 후보'); cand.forEach(({ w, n }) => out.push(`- ${w.name}${w.cat ? ' (' + w.cat + ')' : ''}${n ? ' · 가고 싶어요 ' + n : ''}`)); out.push(''); }
   const c = checks().filter(x => !x.done);
   if (c.length) out.push('□ 아직 못 챙긴 것: ' + c.map(x => x.text).join(', '), '');
   out.push('함께 수정하기: ' + tripUrl(t.id));
