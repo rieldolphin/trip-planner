@@ -2,138 +2,213 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7fafc">
 <title>함께 떠나요 · 여행 플래너</title>
 <meta name="description" content="일행과 링크 하나로 함께 짜는 여행 일정표와 지도">
 <meta property="og:title" content="함께 떠나요 · 여행 플래너">
 <meta property="og:description" content="링크를 열면 우리 여행 일정과 지도를 함께 보고 수정할 수 있어요.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M14 2c-5 0-9 4-9 9 0 7 9 15 9 15s9-8 9-15c0-5-4-9-9-9z' fill='%23ff6b4a'/%3E%3Ccircle cx='14' cy='11' r='3.5' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M14 2c-5 0-9 4-9 9 0 7 9 15 9 15s9-8 9-15c0-5-4-9-9-9z' fill='%238ecae6'/%3E%3Ccircle cx='14' cy='11' r='3.5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f6f1e9,#0f1a1c);--card:light-dark(#fffdf9,#172629);--ink:light-dark(#1b2629,#e9efee);--mute:light-dark(#66706f,#9aa8a6);--line:light-dark(#e3dccf,#2a3b3e);--sea:light-dark(#0f4c5c,#0b3a46);--sea2:light-dark(#dcebe8,#1d3539);--coral:#ff6b4a;--coralink:light-dark(#c8432a,#ff8b70)}
+:root{color-scheme:light dark;
+ --bg:light-dark(#f7fafc,#11181e);--card:light-dark(#ffffff,#18222a);--ink:light-dark(#22313d,#e6eef3);--mute:light-dark(#6f7f8c,#94a5b2);--line:light-dark(#e3ebf1,#27353f);
+ --sky:#8ecae6;--skyink:#123247;--skysoft:light-dark(#e8f5fc,#183040);--skydeep:light-dark(#2f7fa8,#9fd6ef);--hero:var(--skysoft);
+ --shadow:0 1px 2px rgba(34,49,61,.04),0 6px 20px rgba(34,49,61,.06);--navh:0px}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
-h1,h2,h3{font-family:"Do Hyeon","Noto Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0}
+h1,h2,h3{font-family:"Jua","Noto Sans KR",sans-serif;font-weight:400;line-height:1.15;margin:0}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
-button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;background:var(--sea2);color:var(--ink);font-weight:500}
-button.pri{background:var(--coral);color:#fff}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--skysoft);color:var(--ink);font-weight:500}
+button.pri{background:var(--sky);color:var(--skyink);font-weight:700}
+button.ghost{background:transparent;border:1px solid var(--line)}
 button:disabled{opacity:.6;cursor:wait}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
-input,select,textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;width:100%}
-a{color:var(--coralink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+input,select,textarea{min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;width:100%}
+a{color:var(--skydeep)}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
 .hide{display:none!important}
 .muted{color:var(--mute);font-size:14px}
 label{font-size:13px;color:var(--mute);display:grid;gap:4px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.status{font-size:14px;color:var(--coralink);min-height:1.2em}
+.status{font-size:14px;color:var(--skydeep);min-height:1.2em}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:480px){.row{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* 상단 */
-.top{background:var(--sea);color:#fff}
-.top .wrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-block:10px}
-.logo{font-family:"Do Hyeon",sans-serif;font-size:24px;display:flex;align-items:center;gap:8px;margin-inline-end:auto;color:#fff;text-decoration:none}
-.top button{background:rgba(255,255,255,.14);color:#fff}
-.top button.pri{background:var(--coral)}
-.note{background:#ffe9b8;color:#4a3500;font-size:14px;padding:8px 16px;text-align:center}
+.top{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:900}
+.top .wrap{display:flex;gap:8px;align-items:center;padding-block:10px}
+.logo{font-family:"Jua",sans-serif;font-size:23px;display:flex;align-items:center;gap:8px;margin-inline-end:auto;color:var(--ink);text-decoration:none}
+.note{background:#fff6d6;color:#5a4500;font-size:14px;padding:8px 16px;text-align:center}
 
 /* 히어로 */
-.hero{background:var(--sea);color:#fff;padding:28px 0 34px;position:relative;overflow:hidden}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end;position:relative}
-.hero h1{font-size:clamp(34px,6vw,52px)}
-.hero .meta{opacity:.85;margin-top:8px;font-size:17px}
-.dday{font-family:"Do Hyeon",sans-serif;font-size:clamp(32px,6vw,48px);color:var(--coral);text-align:end;line-height:1}
-.dday small{display:block;font-family:"Noto Sans KR";font-size:13px;color:#fff;opacity:.75;margin-top:6px}
+.hero{background:var(--hero);padding:28px 0 30px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
+.hero h1{font-size:clamp(32px,6vw,50px)}
+.hero .dest{font-size:15px;color:var(--mute)}
+.hero .meta{margin-top:8px;font-size:16px;color:var(--mute)}
 .members{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap;align-items:center}
-.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;color:#fff;border:2px solid var(--sea)}
-.hero .edit{margin-top:14px;background:rgba(255,255,255,.14);color:#fff;min-height:40px}
-.hero svg.deco{position:absolute;inset:auto -40px -30px auto;width:420px;opacity:.13}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--skyink);border:2px solid var(--card)}
+.hero .edit{margin-top:14px;background:var(--card);min-height:40px;font-size:15px}
+.th-sky{--hero:light-dark(#e3f2fb,#16303e)}.th-peach{--hero:light-dark(#fdebe3,#3a2620)}.th-lav{--hero:light-dark(#eeeafc,#28243d)}.th-mint{--hero:light-dark(#e2f5f0,#173430)}.th-lemon{--hero:light-dark(#fcf5dc,#36301a)}
+
+/* 탑승권 D-day */
+.pass{background:var(--card);border-radius:18px;box-shadow:var(--shadow);width:230px;position:relative;overflow:hidden}
+.pass .p1{padding:16px 18px 14px;text-align:center}
+.pass .p1 small{color:var(--mute);font-size:13px}
+.pass .dd{font-family:"Jua",sans-serif;font-size:46px;line-height:1;color:var(--skydeep);margin-top:4px}
+.pass .cut{border-top:2px dashed var(--line);position:relative;margin:0 14px}
+.pass .cut::before,.pass .cut::after{content:"";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--hero)}
+.pass .cut::before{left:-25px}.pass .cut::after{right:-25px}
+.pass .p2{padding:12px 18px 16px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.pass .p2 b{font-size:17px}
+.pass .plane{color:var(--sky)}
 
 /* 홈 */
-.home{padding:40px 0 60px}
-.home .hero{border-radius:0}
-.tripcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:16px}
-.tripcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;text-decoration:none;color:var(--ink);display:grid;gap:4px}
-.tripcard b{font-size:18px}
-.tripcard:hover{border-color:var(--coral)}
+.home{padding:32px 0 60px;display:grid;gap:28px}
+.home h2{font-size:26px}
+.tripcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:12px}
+.tripcard{background:var(--card);border-radius:18px;box-shadow:var(--shadow);text-decoration:none;color:var(--ink);overflow:hidden;display:grid}
+.tripcard .strip{background:var(--hero);padding:16px 16px 12px;display:flex;justify-content:space-between;align-items:start;gap:8px}
+.tripcard .strip b{font-family:"Jua",sans-serif;font-weight:400;font-size:21px;line-height:1.2}
+.chip{background:var(--card);color:var(--skydeep);border-radius:20px;padding:2px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.tripcard .info{padding:10px 16px 14px;font-size:14px;color:var(--mute)}
+.tripcard:hover{box-shadow:0 0 0 2px var(--sky),var(--shadow)}
+.homehero{background:var(--skysoft);padding:40px 0}
+.homehero h1{font-size:clamp(32px,6vw,50px);max-width:16em}
+.homehero p{color:var(--mute);max-width:34em}
 
 /* 일정 + 지도 */
-.plan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding-block:24px}
-.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
-.days button{flex:none;background:var(--card);border:1px solid var(--line);font-size:15px}
-.days button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.daytitle{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.daytitle h2{font-size:28px}
-.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.it{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start}
-.it.editing{outline:2px solid var(--coral)}
-.num{width:30px;height:30px;border-radius:50%;background:var(--coral);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;border:0;padding:0;min-height:0;cursor:pointer}
-.num.nocoord{background:var(--mute);cursor:default}
-.it .t{font-size:13px;color:var(--mute)}
-.it .n{font-weight:700;font-size:17px}
-.it .m{font-size:15px;white-space:pre-wrap;margin-top:2px}
-.it .links{font-size:13px;display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;color:var(--mute)}
-.acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:end;max-width:96px}
-.acts button{min-height:44px;min-width:44px;padding:0;background:transparent;border:1px solid var(--line);font-size:15px}
-.acts button.warn{background:var(--coral);color:#fff;min-width:92px}
-.daysep{margin-top:6px;font-weight:700;color:var(--mute);font-size:14px}
-.blank{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute)}
-form.add{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:16px;display:grid;gap:10px}
-form.add h3{font-size:22px}
-.locrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
-@media(max-width:480px){.locrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.locrow input{grid-column:1/-1}}
-.results{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.results button{width:100%;text-align:start;border-radius:0;background:var(--card);border-bottom:1px solid var(--line);padding:8px 12px;display:grid;gap:2px;min-height:48px}
-.results button small{color:var(--mute);font-weight:400;font-size:13px}
-.mapbox{position:sticky;top:12px;align-self:start}
-.mapcard{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
-#map{width:100%;height:min(62vh,540px);background:var(--sea2)}
+.plan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;padding-block:24px}
+.days{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;margin-bottom:12px;scrollbar-width:thin}
+.days button{flex:none;background:var(--card);border:1px solid var(--line);font-size:15px;border-radius:22px;padding:0 14px;display:grid;line-height:1.2;min-height:48px;align-content:center}
+.days button small{font-size:12px;color:var(--mute);font-weight:400}
+.days button[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:var(--skyink)}
+.days button[aria-pressed=true] small{color:var(--skyink)}
+.daytitle{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.daytitle h2{font-size:26px}
+
+/* 타임라인 */
+.tl{list-style:none;margin:0;padding:0}
+.tl>li{display:grid;grid-template-columns:50px 30px minmax(0,1fr);column-gap:10px}
+.tl .tm{font-size:14px;color:var(--mute);text-align:end;padding-top:16px;font-variant-numeric:tabular-nums;font-weight:500}
+.tl .rail{position:relative;display:flex;justify-content:center}
+.tl .rail::before{content:"";position:absolute;top:0;bottom:0;width:2px;background:var(--line)}
+.tl>li:first-child .rail::before{top:24px}
+.tl>li:last-child .rail::before{bottom:calc(100% - 24px)}
+.dot{position:relative;z-index:1;margin-top:10px;width:30px;height:30px;border-radius:50%;background:var(--sky);color:var(--skyink);font-weight:700;font-size:13px;border:3px solid var(--bg);padding:0;min-height:0;display:grid;place-items:center}
+.dot.nocoord{background:var(--line);color:var(--mute);cursor:default}
+.stcard{background:var(--card);border-radius:16px;box-shadow:var(--shadow);margin:4px 0;overflow:hidden}
+.stcard.editing{box-shadow:0 0 0 2px var(--sky),var(--shadow)}
+.stcard .open{display:block;width:100%;text-align:start;background:transparent;border-radius:0;padding:12px 14px 4px;font-weight:400;min-height:0}
+.stcard .n{font-weight:700;font-size:17px;display:block}
+.stcard .m{font-size:15px;white-space:pre-wrap;color:var(--mute);display:block;margin-top:2px}
+.stcard .links{font-size:13px;display:flex;gap:14px;flex-wrap:wrap;padding:4px 14px 12px;color:var(--mute)}
+.stcard .by{font-size:12px;color:var(--mute)}
+.tl .leg{font-size:12px;color:var(--mute);padding:2px 0 2px 4px;align-self:center}
+.tl .sep>div:last-child{padding:14px 0 6px;font-weight:700;color:var(--skydeep);font-size:15px}
+.blank{border:2px dashed var(--line);border-radius:16px;padding:26px;text-align:center;color:var(--mute)}
+.addbtn{width:100%;margin-top:14px;min-height:52px;border:2px dashed var(--sky);background:transparent;color:var(--skydeep);font-weight:700;border-radius:16px}
+.addbtn:hover{background:var(--skysoft)}
+
+.mapbox{position:sticky;top:76px;align-self:start}
+.mapcard{background:var(--card);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+#map{width:100%;height:min(66vh,560px);background:var(--skysoft)}
 #map.picking{cursor:crosshair}
 .maplinks{display:flex;gap:8px;flex-wrap:wrap;padding:12px}
-.maplinks a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:var(--sea);color:#fff;text-decoration:none;font-weight:500;font-size:15px}
-.maplinks a.k{background:#fee500;color:#191919}
-.pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:grid;place-items:center}
-.pin span{transform:rotate(45deg);color:#fff;font:700 13px "Noto Sans KR",sans-serif}
-.pickhint{position:absolute;z-index:500;top:10px;left:50%;transform:translateX(-50%);background:var(--coral);color:#fff;padding:6px 14px;border-radius:20px;font-size:14px;white-space:nowrap}
-@media(max-width:900px){.plan{grid-template-columns:minmax(0,1fr)}.mapbox{position:static;order:-1}#map{height:340px}}
+.maplinks a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:var(--skysoft);color:var(--ink);text-decoration:none;font-weight:500;font-size:15px}
+.pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);display:grid;place-items:center}
+.pin span{transform:rotate(45deg);color:#123247;font:700 13px "Noto Sans KR",sans-serif}
+.pickhint{position:absolute;z-index:500;top:10px;left:50%;transform:translateX(-50%);background:var(--sky);color:var(--skyink);font-weight:700;padding:6px 14px;border-radius:20px;font-size:14px;white-space:nowrap}
 
 /* 체크리스트 + 경비 */
-.extras{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding-bottom:48px;align-items:start}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
-.panel h2{font-size:28px;margin-bottom:4px}
-.big{font-family:"Do Hyeon",sans-serif;font-size:40px;line-height:1.1}
-.bar{height:10px;border-radius:5px;background:var(--sea2);overflow:hidden;margin:8px 0 14px}
-.bar i{display:block;height:100%;background:var(--coral)}
+.extras{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;padding-bottom:48px;align-items:start}
+.panel{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:20px}
+.panel h2{font-size:26px;margin-bottom:4px}
+.big{font-family:"Jua",sans-serif;font-size:40px;line-height:1.1}
+.bar{height:10px;border-radius:5px;background:var(--skysoft);overflow:hidden;margin:8px 0 14px}
+.bar i{display:block;height:100%;background:var(--sky);border-radius:5px}
 .ck{list-style:none;margin:0 0 12px;padding:0}
-.ck li{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);min-height:48px}
-.ck input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--coral)}
+.ck li{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);min-height:50px}
+.ck input{width:22px;height:22px;min-height:0;flex:none;accent-color:#5fb0d6}
 .ck li.done span{text-decoration:line-through;color:var(--mute)}
 .ck span{flex:1}
 .ck .x{background:transparent;min-width:44px;padding:0;color:var(--mute)}
 .inl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .cats{display:grid;gap:6px;margin:10px 0 14px}
 .cat{display:grid;grid-template-columns:4.5em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}
-.cat .b{height:12px;border-radius:6px;background:var(--sea2);overflow:hidden}.cat .b i{display:block;height:100%;background:var(--sea)}
+.cat .b{height:12px;border-radius:6px;background:var(--skysoft);overflow:hidden}.cat .b i{display:block;height:100%;background:var(--sky);border-radius:6px}
 .costf{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px}
-@media(max-width:900px){.extras{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.costf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 
+/* 하단 탭 (휴대폰) */
+.bnav{display:none}
+@media(max-width:900px){
+ :root{--navh:64px}
+ body.intrip{padding-bottom:calc(var(--navh) + env(safe-area-inset-bottom))}
+ .bnav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:950;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+ .bnav button{background:transparent;border-radius:0;min-height:var(--navh);display:grid;justify-items:center;align-content:center;gap:2px;font-size:12px;color:var(--mute);font-weight:500;padding:0}
+ .bnav button svg{width:24px;height:24px}
+ .bnav button[aria-current=true]{color:var(--skydeep)}
+ .bnav button[aria-current=true] svg{color:var(--sky)}
+ .plan,.extras{grid-template-columns:minmax(0,1fr);gap:0;padding-block:16px}
+ .mapbox{position:static}
+ body[data-tab=plan] #paneMap,body[data-tab=plan] .extras{display:none}
+ body[data-tab=map] #panePlan,body[data-tab=map] .extras,body[data-tab=map] #tripView .hero{display:none}
+ body[data-tab=map] .plan{padding:0;max-width:none}
+ body[data-tab=map] .mapcard{border-radius:0;box-shadow:none}
+ body[data-tab=map] #map{height:calc(100dvh - 64px - var(--navh) - 64px - env(safe-area-inset-bottom))}
+ body[data-tab=checks] .plan,body[data-tab=costs] .plan,body[data-tab=checks] #tripView .hero,body[data-tab=costs] #tripView .hero{display:none}
+ body[data-tab=checks] #paneCosts,body[data-tab=costs] #paneChecks{display:none}
+ .hero{padding:20px 0 22px}
+ .hero .wrap{grid-template-columns:minmax(0,1fr)}
+ .pass{width:100%;display:grid;grid-template-columns:1fr auto 1fr}
+ .pass .p1{display:flex;align-items:baseline;gap:8px;justify-content:center;padding:12px}
+ .pass .dd{font-size:34px;margin:0}
+ .pass .cut{border-top:0;border-left:2px dashed var(--line);margin:10px 0}
+ .pass .cut::before,.pass .cut::after{left:-11px;right:auto}
+ .pass .cut::before{top:-21px}.pass .cut::after{top:auto;bottom:-21px}
+ .pass .p2{padding:12px 10px;justify-content:center;gap:6px;flex-wrap:nowrap;white-space:nowrap}
+ .pass .p2 b{font-size:15px}
+}
+
 /* 창 */
-.modal{position:fixed;inset:0;background:rgba(10,20,22,.55);display:grid;place-items:center;padding:16px;z-index:1000}
-.modal form,.modal .box{background:var(--card);border-radius:18px;padding:20px;width:min(520px,100%);display:grid;gap:12px;max-height:92vh;overflow:auto}
-.modal h2{font-size:30px}
-.btns{display:flex;gap:8px;flex-wrap:wrap}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:24px;z-index:2000;font-size:15px}
+.modal{position:fixed;inset:0;background:rgba(18,40,56,.35);display:grid;place-items:center;padding:16px;z-index:1000}
+.modal form,.modal .box{background:var(--card);border-radius:22px;padding:22px;width:min(540px,100%);display:grid;gap:12px;max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(18,40,56,.2)}
+.modal h2{font-size:28px}
+.sheethead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sheethead button{min-width:44px;padding:0;background:transparent;font-size:20px;color:var(--mute)}
+@media(max-width:600px){
+ .modal{place-items:end stretch;padding:0}
+ .modal form,.modal .box{width:100%;border-radius:22px 22px 0 0;max-height:88vh;padding-bottom:calc(22px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+ .modal form::before,.modal .box::before{content:"";width:40px;height:4px;border-radius:2px;background:var(--line);justify-self:center;margin:-8px 0 2px}
+}
+@keyframes up{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}
+.locrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+@media(max-width:520px){.locrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.locrow input{grid-column:1/-1}}
+.results{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.results button{width:100%;text-align:start;border-radius:0;background:var(--card);border-bottom:1px solid var(--line);padding:8px 12px;display:grid;gap:2px;min-height:48px}
+.results button small{color:var(--mute);font-weight:400;font-size:13px}
+.editacts{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+.editacts .del{margin-inline-start:auto;background:transparent;color:#c0563b}
+.editacts .del.warn{background:#fde3da}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatches label{display:grid;justify-items:center;gap:4px;font-size:12px;cursor:pointer}
+.swatches input{position:absolute;opacity:0;width:1px;height:1px}
+.swatches i{width:40px;height:40px;border-radius:50%;background:var(--hero);border:2px solid var(--line)}
+.swatches input:checked+i{border:3px solid var(--sky);box-shadow:0 0 0 2px var(--card) inset}
+.swatches input:focus-visible+i{outline:3px solid var(--sky);outline-offset:2px}
+.toast{position:fixed;left:50%;bottom:calc(24px + var(--navh));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:24px;z-index:2000;font-size:15px;max-width:calc(100% - 32px);text-align:center}
 </style>
 </head>
-<body>
+<body data-tab="plan">
 
 <header class="top">
  <div class="wrap">
-  <a class="logo" href="./"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 2c-5 0-9 4-9 9 0 7 9 15 9 15s9-8 9-15c0-5-4-9-9-9z" fill="#ff6b4a"/><circle cx="14" cy="11" r="3.5" fill="#fff"/></svg>함께 떠나요</a>
-  <button id="shareBtn" type="button" class="hide">공유하기</button>
+  <a class="logo" href="./"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 2c-5 0-9 4-9 9 0 7 9 15 9 15s9-8 9-15c0-5-4-9-9-9z" fill="#8ecae6"/><circle cx="14" cy="11" r="3.5" fill="#fff"/></svg>함께 떠나요</a>
+  <button id="shareBtn" type="button" class="ghost hide">공유하기</button>
   <button id="newTrip" class="pri" type="button">새 여행</button>
  </div>
 </header>
@@ -141,49 +216,32 @@ form.add h3{font-size:22px}
 
 <!-- 홈 -->
 <div id="homeView" class="hide">
- <section class="hero">
-  <svg class="deco" viewBox="0 0 400 200" aria-hidden="true"><path d="M10 170 C 80 60, 160 190, 230 90 S 350 40, 390 20" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="10 10"/><circle cx="10" cy="170" r="10" fill="#fff"/><circle cx="230" cy="90" r="10" fill="#fff"/><circle cx="390" cy="20" r="10" fill="#fff"/></svg>
-  <div class="wrap"><div><h1>여행 계획, 링크 하나로 같이 짜요</h1><p class="meta">여행을 만들고 링크를 일행에게 보내세요. 가입 없이 누구나 일정과 지도를 보고 함께 고칠 수 있어요.</p><button class="pri" type="button" id="homeNew" style="margin-top:16px">새 여행 만들기</button></div></div>
+ <section class="homehero">
+  <div class="wrap"><h1>여행 계획, 링크 하나로 같이 짜요</h1><p>여행을 만들고 링크를 일행에게 보내세요. 가입 없이 누구나 일정과 지도를 보고 함께 고칠 수 있어요.</p><button class="pri" type="button" id="homeNew">새 여행 만들기</button></div>
  </section>
  <section class="wrap home">
-  <h2 style="font-size:28px">이 기기에서 연 여행</h2>
-  <div class="tripcards" id="myTrips"></div>
-  <form class="inl" id="openForm" style="margin-top:24px;max-width:620px" autocomplete="off">
-   <input id="openLink" placeholder="일행에게 받은 여행 링크를 붙여 넣어도 돼요" aria-label="여행 링크">
-   <button type="submit">열기</button>
-  </form>
+  <div id="upWrap"><h2>다가오는 여행</h2><div class="tripcards" id="upTrips"></div></div>
+  <div id="pastWrap"><h2>다녀온 여행</h2><div class="tripcards" id="pastTrips"></div></div>
+  <div><h2>받은 링크로 열기</h2>
+   <form class="inl" id="openForm" style="margin-top:12px;max-width:620px" autocomplete="off">
+    <input id="openLink" placeholder="일행에게 받은 여행 링크를 붙여 넣으세요" aria-label="여행 링크">
+    <button type="submit">열기</button>
+   </form></div>
  </section>
 </div>
 
 <!-- 여행 -->
 <div id="tripView" class="hide">
- <section class="hero">
-  <svg class="deco" viewBox="0 0 400 200" aria-hidden="true"><path d="M10 170 C 80 60, 160 190, 230 90 S 350 40, 390 20" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="10 10"/><circle cx="10" cy="170" r="10" fill="#fff"/><circle cx="230" cy="90" r="10" fill="#fff"/><circle cx="390" cy="20" r="10" fill="#fff"/></svg>
-  <div class="wrap" id="heroIn"><div><h1>불러오는 중…</h1></div></div>
- </section>
+ <section class="hero" id="hero"><div class="wrap" id="heroIn"><div><h1>불러오는 중…</h1></div></div></section>
 
  <main class="wrap plan">
-  <div>
+  <div id="panePlan">
    <div class="days" id="days" role="toolbar" aria-label="날짜 선택"></div>
    <div class="daytitle"><h2 id="dayTitle"></h2><span class="muted" id="dayCount"></span></div>
-   <ol class="list" id="items"></ol>
-   <form class="add" id="itemForm" autocomplete="off">
-    <h3 id="formTitle">장소·일정 추가</h3>
-    <div class="row">
-     <label>날짜<select id="itDay"></select></label>
-     <label>시간 (선택)<input id="itTime" type="time"></label>
-    </div>
-    <label>장소 또는 할 일<input id="itName" required maxlength="80" placeholder="예: 오사카성, 호텔 체크인"></label>
-    <label>메모 (선택)<textarea id="itMemo" rows="2" maxlength="500" placeholder="예약번호, 영업시간, 먹을 메뉴 등"></textarea></label>
-    <label>위치 (선택)
-     <div class="locrow"><input id="itLoc" placeholder="Google 지도 링크 또는 34.6687, 135.5013"><button type="button" id="findBtn">장소 검색</button><button type="button" id="pickBtn">지도에서 찍기</button></div>
-    </label>
-    <ul class="results hide" id="results"></ul>
-    <div class="status" id="itStatus" role="status"></div>
-    <div class="btns"><button class="pri" type="submit" id="itSubmit">일정 추가</button><button type="button" id="itCancel" class="hide">수정 취소</button></div>
-   </form>
+   <ol class="tl" id="items"></ol>
+   <button class="addbtn" type="button" id="addBtn">+ 장소·일정 추가</button>
   </div>
-  <div class="mapbox">
+  <div class="mapbox" id="paneMap">
    <div class="mapcard">
     <div style="position:relative"><div id="map"></div><div id="pickHint" class="pickhint hide">지도에서 위치를 눌러 주세요</div></div>
     <div class="maplinks" id="mapLinks"></div>
@@ -192,14 +250,14 @@ form.add h3{font-size:22px}
  </main>
 
  <section class="wrap extras">
-  <div class="panel">
+  <div class="panel" id="paneChecks">
    <h2>준비물 체크리스트</h2>
    <div class="muted" id="ckSum"></div>
    <div class="bar"><i id="ckBar" style="width:0"></i></div>
    <ul class="ck" id="ckList"></ul>
    <form class="inl" id="ckForm" autocomplete="off"><input id="ckText" maxlength="80" placeholder="예: 여권, 돼지코 어댑터, 환전" aria-label="준비물"><button class="pri" type="submit">추가</button></form>
   </div>
-  <div class="panel">
+  <div class="panel" id="paneCosts">
    <h2>여행 경비</h2>
    <div class="big" id="coTotal">0</div>
    <div class="muted" id="coPer"></div>
@@ -213,19 +271,57 @@ form.add h3{font-size:22px}
    </form>
   </div>
  </section>
+
+ <nav class="bnav" aria-label="여행 화면">
+  <button type="button" data-tab="plan" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><path d="M6 8v8M11 6h9M11 18h9M11 12h6"/></svg>일정</button>
+  <button type="button" data-tab="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>지도</button>
+  <button type="button" data-tab="checks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 9l2 2 4-4M8 16h8"/></svg>준비물</button>
+  <button type="button" data-tab="costs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></svg>경비</button>
+ </nav>
+</div>
+
+<!-- 장소·일정 입력 -->
+<div class="modal hide" id="itemModal">
+ <form id="itemForm" autocomplete="off">
+  <div class="sheethead"><h2 id="formTitle">장소·일정 추가</h2><button type="button" class="xbtn" id="itClose" aria-label="닫기">✕</button></div>
+  <div class="row">
+   <label>날짜<select id="itDay"></select></label>
+   <label>시간 (선택)<input id="itTime" type="time"></label>
+  </div>
+  <label>장소 또는 할 일<input id="itName" required maxlength="80" placeholder="예: 오사카성, 호텔 체크인"></label>
+  <label>메모 (선택)<textarea id="itMemo" rows="2" maxlength="500" placeholder="예약번호, 영업시간, 먹을 메뉴 등"></textarea></label>
+  <label>위치 (선택)
+   <div class="locrow"><input id="itLoc" placeholder="Google 지도 링크 또는 34.6687, 135.5013"><button type="button" id="findBtn">장소 검색</button><button type="button" id="pickBtn">지도에서 찍기</button></div>
+  </label>
+  <ul class="results hide" id="results"></ul>
+  <div class="status" id="itStatus" role="status"></div>
+  <div class="btns"><button class="pri" type="submit" id="itSubmit" style="flex:1">일정 추가</button></div>
+  <div class="editacts hide" id="editActs">
+   <button type="button" data-mv="up">↑ 앞으로</button><button type="button" data-mv="down">↓ 뒤로</button>
+   <button type="button" class="del" id="itDelete">삭제</button>
+  </div>
+ </form>
 </div>
 
 <!-- 여행 만들기/수정 -->
 <div class="modal hide" id="tripModal">
  <form id="tripForm" autocomplete="off">
-  <h2 id="tripFormTitle">새 여행 만들기</h2>
+  <div class="sheethead"><h2 id="tripFormTitle">새 여행 만들기</h2><button type="button" id="trClose" aria-label="닫기">✕</button></div>
   <label>여행 이름<input id="trTitle" required maxlength="60" placeholder="예: 2월 오사카 먹방 여행"></label>
   <label>여행지<input id="trDest" required maxlength="60" placeholder="예: 일본 오사카"></label>
   <div class="row"><label>출발일<input id="trStart" type="date" required></label><label>도착일<input id="trEnd" type="date" required></label></div>
   <div class="row"><label>인원<input id="trPeople" type="number" min="1" max="50" value="2"></label>
    <label>경비 통화<select id="trCur"><option value="KRW">원 (KRW)</option><option value="JPY">엔 (JPY)</option><option value="USD">달러 (USD)</option><option value="EUR">유로 (EUR)</option><option value="CNY">위안 (CNY)</option><option value="THB">바트 (THB)</option><option value="VND">동 (VND)</option><option value="TWD">대만달러 (TWD)</option></select></label></div>
+  <div><div class="muted" style="font-size:13px;margin-bottom:6px">여행 색</div>
+   <div class="swatches" id="swatches">
+    <label class="th-sky"><input type="radio" name="theme" value="sky" checked><i></i>하늘</label>
+    <label class="th-peach"><input type="radio" name="theme" value="peach"><i></i>노을</label>
+    <label class="th-lav"><input type="radio" name="theme" value="lav"><i></i>라벤더</label>
+    <label class="th-mint"><input type="radio" name="theme" value="mint"><i></i>민트</label>
+    <label class="th-lemon"><input type="radio" name="theme" value="lemon"><i></i>레몬</label>
+   </div></div>
   <div class="status" id="trStatus"></div>
-  <div class="btns"><button class="pri" type="submit" id="trSave">저장</button><button type="button" id="trCancel">닫기</button><button type="button" id="trDelete" class="hide" style="margin-inline-start:auto;background:transparent;color:var(--coralink)">여행 삭제</button></div>
+  <div class="btns"><button class="pri" type="submit" id="trSave" style="flex:1">저장</button><button type="button" id="trDelete" class="hide" style="background:transparent;color:#c0563b">여행 삭제</button></div>
  </form>
 </div>
 
@@ -235,21 +331,20 @@ form.add h3{font-size:22px}
   <h2>일행에게 보일 이름</h2>
   <p class="muted" style="margin:0">내가 추가한 일정에 이름이 표시돼요. 이 기기에만 저장됩니다.</p>
   <input id="nmName" maxlength="20" placeholder="예: 민지" aria-label="이름">
-  <div class="btns"><button class="pri" type="submit">확인</button><button type="button" id="nmSkip">건너뛰기</button></div>
+  <div class="btns"><button class="pri" type="submit" style="flex:1">확인</button><button type="button" id="nmSkip">건너뛰기</button></div>
  </form>
 </div>
 
 <!-- 공유 -->
 <div class="modal hide" id="shareModal">
  <div class="box">
-  <h2>일행과 공유하기</h2>
+  <div class="sheethead"><h2>일행과 공유하기</h2><button type="button" id="shareClose" aria-label="닫기">✕</button></div>
   <p style="margin:0">이 링크를 받은 사람은 <b>가입 없이</b> 일정을 보고 수정할 수 있어요. 일행에게만 보내 주세요.</p>
   <input id="shareUrl" readonly aria-label="여행 링크">
   <div class="btns">
    <button class="pri" type="button" id="copyLink">링크 복사</button>
    <button type="button" id="nativeShare" class="hide">다른 앱으로 보내기</button>
    <button type="button" id="copyText">카톡용 일정 복사</button>
-   <button type="button" id="shareClose">닫기</button>
   </div>
   <p class="muted" style="margin:0">"카톡용 일정 복사"는 날짜별 일정과 지도 링크를 글로 정리해 복사해요. 단톡방 공지에 붙이기 좋아요.</p>
  </div>
