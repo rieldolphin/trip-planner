@@ -151,7 +151,7 @@ function rememberTrip(t) {
   l.unshift({ id: t.id, title: t.title, dest: t.dest, start: t.start, end: t.end, theme: themeOf(t), places: items().length });
   store.set('myTrips', l.slice(0, 30));
 }
-function forgetTrip(id) { store.set('myTrips', myTrips().filter(x => x.id !== id)); }
+function forgetTrip(id) { store.set('myTrips', myTrips().filter(x => x.id !== id)); try { localStorage.removeItem('tripcache:' + id); } catch (_) {} }
 
 /* ================= 화면 전환 ================= */
 function route() {
@@ -197,13 +197,22 @@ async function refresh(first) {
       return false;
     }
     plan.classList.remove('hide'); ex.classList.remove('hide');
-    S.trip = r.trip; S.entries = r.entries || [];
+    S.trip = r.trip; S.entries = r.entries || []; S.offline = false;
+    store.set('tripcache:' + id, r);
     rememberTrip(S.trip); document.title = S.trip.title + ' · 함께 떠나요';
     note(!DEMO ? '' : (cfg.SUPABASE_URL && !window.supabase) ? 'Supabase 연결 도구를 불러오지 못해 데모 모드로 열었어요. 새로고침해 주세요. 지금 입력한 내용은 일행에게 보이지 않아요.' : '데모 모드예요. 이 브라우저에만 저장되고 일행과 공유되지 않아요. (config.js 설정 전)');
     renderAll(first);
     return true;
   } catch (e) {
     console.error(e);
+    const cached = store.get('tripcache:' + id, null);
+    if (cached && id === S.tripId) {
+      if (!S.trip || first) { S.trip = cached.trip; S.entries = cached.entries || []; renderAll(first); }
+      S.offline = true;
+      note('인터넷에 연결되지 않아 마지막으로 저장된 일정을 보여 드려요. 연결되면 자동으로 새로 불러와요. 지금은 수정해도 저장되지 않아요.');
+      $('#tripView .plan').classList.remove('hide'); $('#tripView .extras').classList.remove('hide');
+      return true;
+    }
     note('여행을 불러오지 못했어요. 인터넷 연결을 확인해 주세요. 계속 안 되면 Supabase 프로젝트가 일시 정지됐는지 확인해 주세요.');
     if (first) $('#heroIn').innerHTML = '<div><h1>불러오지 못했어요</h1></div>';
     return false;
@@ -657,6 +666,23 @@ $('#openForm').addEventListener('submit', e => {
   history.pushState(null, '', '?trip=' + m[0]); route();
 });
 addEventListener('popstate', route);
+addEventListener('online', () => { if (S.tripId) refresh(); });
+
+/* ================= 앱 설치 (PWA) ================= */
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let deferredPrompt = null;
+if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') {
+  navigator.serviceWorker?.register('sw.js').catch(() => {});
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; if (!standalone()) $('#installBtn').classList.remove('hide'); });
+addEventListener('appinstalled', () => { deferredPrompt = null; $('#installBtn').classList.add('hide'); toast('앱을 설치했어요. 홈 화면에서 열어 보세요.'); });
+if (isIOS && !standalone()) $('#installBtn').classList.remove('hide');
+$('#installBtn').addEventListener('click', async () => {
+  if (deferredPrompt) { deferredPrompt.prompt(); try { await deferredPrompt.userChoice; } catch (_) {} deferredPrompt = null; $('#installBtn').classList.add('hide'); }
+  else openModal('#installModal');
+});
+$('#installClose').addEventListener('click', () => closeModal('#installModal'));
 document.addEventListener('click', e => {
   const a = e.target.closest('a.tripcard, a.logo'); if (!a || e.metaKey || e.ctrlKey) return;
   e.preventDefault(); history.pushState(null, '', a.getAttribute('href')); route();
